@@ -1,7 +1,7 @@
 {
   "name": "Mausami Garden 2026",
   "short_name": "Garden 2026",
-  "description": "Year-wise 21x39 Mausami orchard tracker and buyer sales ledger",
+  "description": "Year-wise 21x39 Mausami orchard tracker, editable conditions, and buyer sales ledger",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
