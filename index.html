@@ -1,988 +1,497 @@
-```html
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mausami Tree Watch (Year-Wise)</title>
-  <!-- PWA Configuration -->
+  <title>Mausami Garden (Year-Wise 21×39)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2f6f4e" />
-  <!-- Tailwind CSS & Google Fonts -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: {
-            orchard: {
-              bg: '#f4f7f2',
-              primary: '#2f6f4e',
-              dark: '#1f4d35',
-              light: '#e6efe9',
-              border: '#d3dfd7',
-              ink: '#1b2a22',
-              muted: '#55695e'
-            }
-          }
-        }
-      }
-    };
-  </script>
   <style>
-    /* Custom scrollbar for 21x39 grid container */
-    .grid-scroll::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
+    :root {
+      --bg: #f4f7f2; --card: #ffffff; --ink: #1b2a22; --muted: #5c6f65;
+      --accent: #2f6f4e; --border: #d7e2db;
     }
-    .grid-scroll::-webkit-scrollbar-track {
-      background: #e6efe9;
-      border-radius: 999px;
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+    header {
+      position: sticky; top: 0; z-index: 10; background: var(--accent); color: #fff;
+      padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
     }
-    .grid-scroll::-webkit-scrollbar-thumb {
-      background: #9bb4a5;
-      border-radius: 999px;
+    header h1 { margin: 0; font-size: 18px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select, input, textarea { font: inherit; border-radius: 8px; border: 1px solid var(--border); padding: 7px 10px; }
+    button { background: #fff; color: var(--ink); cursor: pointer; font-weight: 600; }
+    button.primary { background: #184931; color: #fff; border-color: #184931; }
+    button.danger { background: #ffebee; color: #c62828; border-color: #ffcdd2; }
+    button.small { padding: 4px 8px; font-size: 12px; }
+    main { max-width: 1280px; margin: 14px auto; padding: 0 12px 48px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 19px; font-weight: 700; margin-top: 4px; }
+    .grid-wrap { overflow: auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(21, minmax(30px, 1fr)); gap: 4px; min-width: 720px; }
+    .cell {
+      aspect-ratio: 1; border-radius: 6px; border: 1px solid rgba(0,0,0,0.14); font-size: 10px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; color: #1b2a22;
     }
-    .orchard-grid {
-      display: grid;
-      grid-template-columns: repeat(21, minmax(34px, 1fr));
-      gap: 4px;
-      min-width: 780px;
+    .tabs { display: flex; gap: 8px; margin: 10px 0 12px; flex-wrap: wrap; }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50;
     }
-    .tree-cell {
-      aspect-ratio: 1 / 1;
-      transition: transform 0.1s ease, opacity 0.15s ease;
-    }
-    .tree-cell:active {
-      transform: scale(0.92);
-    }
-    .tree-cell.dimmed {
-      opacity: 0.22;
-    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 14px; max-width: 520px; width: 100%; padding: 16px; display: grid; gap: 10px; max-height: 90vh; overflow: auto; }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; background: #eef4f0; padding: 6px 10px; border-radius: 999px; font-size: 13px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,0.2); }
   </style>
 </head>
-<body class="bg-orchard-bg text-orchard-ink min-h-screen flex flex-col">
-
-  <!-- Sticky Header with Year Selector & Backup Tools -->
-  <header class="sticky top-0 z-30 bg-orchard-primary text-white shadow-md">
-    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand -->
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg" aria-hidden="true">🍋</div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold leading-tight">Mausami Tree Watch</h1>
-          <p class="text-[11px] sm:text-xs text-emerald-100">21 × 39 Orchard (819 Trees) • Year-Wise</p>
-        </div>
-      </div>
-
-      <!-- Year Controls -->
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="flex items-center bg-white/15 rounded-xl p-1 gap-1">
-          <label for="yearSelect" class="sr-only">Select Year</label>
-          <select id="yearSelect" class="bg-white text-orchard-ink font-semibold text-sm rounded-lg px-2.5 py-1.5 outline-none cursor-pointer"></select>
-          <button id="addYearBtn" type="button" class="text-xs sm:text-sm font-semibold px-2.5 py-1.5 rounded-lg bg-orchard-dark hover:bg-emerald-950 transition whitespace-nowrap">
-            + Add Year
-          </button>
-        </div>
-
-        <!-- Backup Actions -->
-        <div class="flex items-center gap-1.5">
-          <button id="exportJsonBtn" type="button" class="text-xs font-semibold px-2.5 py-2 rounded-lg bg-white/15 hover:bg-white/25 transition" title="Download full JSON backup of all years">
-            JSON Backup
-          </button>
-          <label class="text-xs font-semibold px-2.5 py-2 rounded-lg bg-white/15 hover:bg-white/25 transition cursor-pointer" title="Restore JSON backup">
-            Restore
-            <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
-          </label>
-          <button id="exportCsvBtn" type="button" class="text-xs font-semibold px-2.5 py-2 rounded-lg bg-white text-orchard-primary hover:bg-orchard-light transition" title="Export sales CSV">
-            CSV
-          </button>
-        </div>
-      </div>
+<body>
+  <header>
+    <h1>Mausami Garden (21×39 = 819)</h1>
+    <div class="toolbar">
+      <select id="yearSelect"></select>
+      <button id="addYearBtn">+ Year</button>
+      <button id="exportJsonBtn">JSON Backup</button>
+      <button id="exportCsvBtn">CSV</button>
+      <label class="primary" style="padding:7px 10px;border-radius:8px;cursor:pointer;font-weight:600;">
+        Restore <input type="file" id="importJsonInput" accept=".json" hidden />
+      </label>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+  <main>
+    <div class="kpis" id="kpiRow"></div>
 
-    <!-- Toast Notification Container (Replaces alert/confirm) -->
-    <div id="toastBox" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-orchard-ink text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg max-w-[92vw] text-center"></div>
+    <div class="tabs">
+      <button class="tab active" data-tab="gridTab">21×39 Podhe (Grid)</button>
+      <button class="tab" data-tab="salesTab">Sales & Buyers</button>
+      <button class="tab" data-tab="watchTab">Watchlist</button>
+      <button class="tab" data-tab="yearTab">Year Summary</button>
+    </div>
 
-    <!-- Active Year KPI Summary Cards -->
-    <section aria-label="Year Summary KPIs">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="text-sm font-semibold text-orchard-muted">
-          Overview for <span id="kpiYearLabel" class="text-orchard-primary font-bold">2026</span>
-        </h2>
-        <span id="treeStatusSummary" class="text-xs text-orchard-muted"></span>
+    <section id="gridTab" class="panel active">
+      <div class="card" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <label>Row (1–39): <input type="number" id="jumpRow" min="1" max="39" value="1" style="width:68px;" /></label>
+          <label>Col (1–21): <input type="number" id="jumpCol" min="1" max="21" value="1" style="width:68px;" /></label>
+          <button id="jumpBtn" class="primary">Edit Podha</button>
+        </div>
+        <button id="openCondModalBtn">Conditions Edit / Add</button>
       </div>
-      <div id="kpiContainer" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5"></div>
+      <div class="card" id="legendBox" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;"></div>
+      <div class="grid-wrap"><div class="grid" id="treeGrid"></div></div>
     </section>
 
-    <!-- Navigation Tabs -->
-    <nav class="flex flex-wrap gap-2 border-b border-orchard-border pb-2" aria-label="App sections">
-      <button type="button" data-tab="gridTab" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold bg-orchard-primary text-white shadow-sm transition">
-        21×39 Grid
-      </button>
-      <button type="button" data-tab="salesTab" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold bg-white text-orchard-ink border border-orchard-border hover:bg-orchard-light transition">
-        Buyer Sales Ledger
-      </button>
-      <button type="button" data-tab="watchTab" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold bg-white text-orchard-ink border border-orchard-border hover:bg-orchard-light transition">
-        Watchlist <span id="watchBadge" class="ml-1 inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] rounded-full bg-amber-100 text-amber-800">0</span>
-      </button>
-      <button type="button" data-tab="summaryTab" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold bg-white text-orchard-ink border border-orchard-border hover:bg-orchard-light transition">
-        Year-Wise Summary
-      </button>
-    </nav>
-
-    <!-- TAB 1: Orchard Grid (21 x 39) -->
-    <section id="gridTab" class="tab-panel space-y-3">
-      <div class="bg-white border border-orchard-border rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-        <!-- Jump to Row/Col -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1.5 text-sm">
-            <label for="jumpRow" class="text-orchard-muted font-medium">Row</label>
-            <input type="number" id="jumpRow" min="1" max="39" value="1" class="w-16 rounded-lg border border-orchard-border px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orchard-primary" />
-          </div>
-          <div class="flex items-center gap-1.5 text-sm">
-            <label for="jumpCol" class="text-orchard-muted font-medium">Col</label>
-            <input type="number" id="jumpCol" min="1" max="21" value="1" class="w-16 rounded-lg border border-orchard-border px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orchard-primary" />
-          </div>
-          <button id="jumpBtn" type="button" class="px-3 py-1.5 rounded-lg bg-orchard-primary text-white text-sm font-semibold hover:bg-orchard-dark transition">
-            Open Tree
-          </button>
+    <section id="salesTab" class="panel">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Buyers Manage (Add / Edit / Delete)</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="newBuyerInput" placeholder="Naya buyer naam likhein..." style="flex:1;min-width:180px;" />
+          <button id="addBuyerBtn" class="primary">+ Add Buyer</button>
         </div>
-
-        <!-- Status Filter & Carry Over -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="inline-flex rounded-lg border border-orchard-border overflow-hidden text-xs font-semibold">
-            <button type="button" data-grid-filter="all" class="grid-filter-btn px-2.5 py-1.5 bg-orchard-primary text-white">All</button>
-            <button type="button" data-grid-filter="warn" class="grid-filter-btn px-2.5 py-1.5 bg-white text-amber-700 hover:bg-amber-50">Watch</button>
-            <button type="button" data-grid-filter="bad" class="grid-filter-btn px-2.5 py-1.5 bg-white text-red-700 hover:bg-red-50">Issue</button>
-          </div>
-          <button id="copyPrevYearBtn" type="button" class="px-3 py-1.5 rounded-lg border border-orchard-border bg-orchard-light text-orchard-primary text-xs font-semibold hover:bg-emerald-100 transition">
-            Copy from Previous Year
-          </button>
-        </div>
+        <div class="chip-list" id="buyerList"></div>
       </div>
 
-      <!-- Legend -->
-      <div class="flex flex-wrap items-center gap-4 text-xs text-orchard-muted px-1">
-        <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-emerald-100 border border-emerald-400"></span> OK</span>
-        <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-amber-100 border border-amber-500"></span> Watch</span>
-        <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-red-100 border border-red-500"></span> Issue / Missing</span>
-        <span class="ml-auto italic">Tap any tree cell to log care &amp; yield for <strong id="gridYearHint">2026</strong></span>
-      </div>
-
-      <!-- Scrollable Grid -->
-      <div class="bg-white border border-orchard-border rounded-2xl p-3 shadow-sm overflow-x-auto grid-scroll">
-        <div id="orchardGrid" class="orchard-grid"></div>
-      </div>
-    </section>
-
-    <!-- TAB 2: Buyer Sales & Pending Payment Ledger -->
-    <section id="salesTab" class="tab-panel hidden space-y-4">
-      <!-- Add Sale Form -->
-      <div class="bg-white border border-orchard-border rounded-2xl p-4 shadow-sm">
-        <h3 class="text-base font-bold mb-3">Add Harvest / Sale Entry (<span id="saleFormYearLabel">2026</span>)</h3>
-        <form id="saleForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          <label class="block text-xs font-semibold text-orchard-muted">
-            Date
-            <input type="date" id="saleDate" required class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink focus:outline-none focus:ring-2 focus:ring-orchard-primary" />
-          </label>
-          <label class="block text-xs font-semibold text-orchard-muted">
-            Buyer
-            <select id="saleBuyer" required class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink focus:outline-none focus:ring-2 focus:ring-orchard-primary">
-              <option value="Bigbasket">Bigbasket</option>
-              <option value="Earthy Tales">Earthy Tales</option>
-              <option value="Naresh Ji Sabji Mandi">Naresh Ji Sabji Mandi</option>
-              <option value="Local Buyer">Local Buyer</option>
-            </select>
-          </label>
-          <label class="block text-xs font-semibold text-orchard-muted">
-            Weight (kg)
-            <input type="number" id="saleKg" step="0.1" min="0" placeholder="e.g. 250" required class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink focus:outline-none focus:ring-2 focus:ring-orchard-primary" />
-          </label>
-          <label class="block text-xs font-semibold text-orchard-muted">
-            Rate (₹ / kg)
-            <input type="number" id="saleRate" step="0.1" min="0" placeholder="Auto-calc ₹" class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink focus:outline-none focus:ring-2 focus:ring-orchard-primary" />
-          </label>
-          <label class="block text-xs font-semibold text-orchard-muted">
-            Amount (₹)
-            <input type="number" id="saleAmount" step="1" min="0" placeholder="Total ₹" required class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink focus:outline-none focus:ring-2 focus:ring-orchard-primary" />
-          </label>
-          <label class="block text-xs font-semibold text-orchard-muted">
-            Payment Status
-            <select id="saleStatus" class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink focus:outline-none focus:ring-2 focus:ring-orchard-primary">
-              <option value="Paid">Paid</option>
-              <option value="Pending">Pending</option>
-            </select>
-          </label>
-          <label class="block text-xs font-semibold text-orchard-muted sm:col-span-2 lg:col-span-5">
-            Notes (optional)
-            <input type="text" id="saleNotes" placeholder="Crate count, mandi slip no., quality note..." class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink focus:outline-none focus:ring-2 focus:ring-orchard-primary" />
-          </label>
-          <div class="flex items-end">
-            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-orchard-primary hover:bg-orchard-dark text-white font-semibold text-sm transition shadow-sm">
-              Save Sale
-            </button>
-          </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px;" id="saleFormTitle">Add Sale Entry</h3>
+        <form id="saleForm" class="row">
+          <input type="hidden" id="editSaleId" />
+          <input type="date" id="saleDate" required />
+          <select id="buyerSelect" required></select>
+          <input type="number" step="0.1" id="kgInput" placeholder="Weight (kg)" required />
+          <input type="number" step="1" id="amtInput" placeholder="Amount (₹)" required />
+          <select id="payStatus">
+            <option value="Paid">Paid</option>
+            <option value="Pending">Pending</option>
+          </select>
+          <input id="saleNote" placeholder="Note (optional)" />
+          <button type="submit" class="primary" id="saveSaleBtn">Save Sale</button>
+          <button type="button" id="cancelEditSaleBtn" style="display:none;">Cancel Edit</button>
         </form>
       </div>
 
-      <!-- Sales Filters & Table -->
-      <div class="bg-white border border-orchard-border rounded-2xl p-4 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-bold">Sales Entries (<span id="salesCount">0</span>)</h3>
-          <div class="flex flex-wrap gap-2">
-            <select id="filterBuyer" class="rounded-lg border border-orchard-border px-2.5 py-1.5 text-xs font-medium">
-              <option value="ALL">All Buyers</option>
-              <option value="Bigbasket">Bigbasket</option>
-              <option value="Earthy Tales">Earthy Tales</option>
-              <option value="Naresh Ji Sabji Mandi">Naresh Ji Sabji Mandi</option>
-              <option value="Local Buyer">Local Buyer</option>
-            </select>
-            <select id="filterPayStatus" class="rounded-lg border border-orchard-border px-2.5 py-1.5 text-xs font-medium">
-              <option value="ALL">All Status</option>
-              <option value="Paid">Paid</option>
-              <option value="Pending">Pending</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left border-collapse min-w-[680px]">
-            <thead>
-              <tr class="border-b border-orchard-border text-xs uppercase text-orchard-muted">
-                <th class="py-2.5 px-2">Date</th>
-                <th class="py-2.5 px-2">Buyer</th>
-                <th class="py-2.5 px-2 text-right">Weight (kg)</th>
-                <th class="py-2.5 px-2 text-right">Rate</th>
-                <th class="py-2.5 px-2 text-right">Amount (₹)</th>
-                <th class="py-2.5 px-2">Status</th>
-                <th class="py-2.5 px-2">Notes</th>
-                <th class="py-2.5 px-2 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="salesTableBody" class="divide-y divide-orchard-border/70"></tbody>
-          </table>
-        </div>
+      <div class="card" style="overflow:auto;">
+        <table>
+          <thead><tr><th>Date</th><th>Buyer</th><th>Kg</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="salesBody"></tbody>
+        </table>
       </div>
     </section>
 
-    <!-- TAB 3: Watchlist -->
-    <section id="watchTab" class="tab-panel hidden">
-      <div class="bg-white border border-orchard-border rounded-2xl p-4 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-bold">Trees Needing Attention (<span id="watchYearLabel">2026</span>)</h3>
-          <span class="text-xs text-orchard-muted">Tap any item to edit</span>
-        </div>
-        <div id="watchListContainer" class="divide-y divide-orchard-border"></div>
-      </div>
+    <section id="watchTab" class="panel">
+      <div class="card" id="watchListBox">No flagged trees.</div>
     </section>
 
-    <!-- TAB 4: Year-Wise Summary / Comparison -->
-    <section id="summaryTab" class="tab-panel hidden space-y-4">
-      <div class="bg-white border border-orchard-border rounded-2xl p-4 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base font-bold">Year-Wise Summary &amp; Comparison</h3>
-            <p class="text-xs text-orchard-muted">Side-by-side totals for every year saved in this app.</p>
-          </div>
-          <button id="exportAllCsvBtn" type="button" class="px-3 py-1.5 rounded-lg bg-orchard-light text-orchard-primary text-xs font-semibold hover:bg-emerald-100 transition">
-            Export All Years CSV
-          </button>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left border-collapse min-w-[820px]">
-            <thead>
-              <tr class="border-b border-orchard-border text-xs uppercase text-orchard-muted">
-                <th class="py-2.5 px-2">Year</th>
-                <th class="py-2.5 px-2 text-right">Harvest (kg)</th>
-                <th class="py-2.5 px-2 text-right">Total Sales (₹)</th>
-                <th class="py-2.5 px-2 text-right text-emerald-700">Paid (₹)</th>
-                <th class="py-2.5 px-2 text-right text-amber-700">Pending (₹)</th>
-                <th class="py-2.5 px-2 text-right">Bigbasket</th>
-                <th class="py-2.5 px-2 text-right">Earthy Tales</th>
-                <th class="py-2.5 px-2 text-right">Naresh Ji</th>
-                <th class="py-2.5 px-2 text-right">Local Buyer</th>
-              </tr>
-            </thead>
-            <tbody id="yearSummaryBody" class="divide-y divide-orchard-border/70"></tbody>
-          </table>
-        </div>
+    <section id="yearTab" class="panel">
+      <div class="card" style="overflow:auto;">
+        <table>
+          <thead><tr><th>Year</th><th>Total Kg</th><th>Total Sales</th><th>Paid</th><th>Pending</th><th>Flagged Podhe</th></tr></thead>
+          <tbody id="yearSummaryBody"></tbody>
+        </table>
       </div>
     </section>
-
   </main>
 
-  <!-- Tree Detail Modal -->
-  <div id="treeModal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-3">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 id="treeModalTitle" class="text-lg font-bold">Tree R1-C1</h3>
-          <p class="text-xs text-orchard-muted">Year: <span id="treeModalYear">2026</span></p>
+  <!-- TREE EDIT MODAL -->
+  <div class="modal-backdrop" id="treeModal">
+    <div class="modal">
+      <h3 id="modalTitle" style="margin:0;">Podha</h3>
+      <div class="row">
+        <label>Condition <select id="tStatus"></select></label>
+        <label>Fruiting Stage <input id="tFruit" placeholder="e.g. Flowering / Ready" /></label>
+      </div>
+      <div class="row">
+        <label>Last Paani <input type="date" id="tWater" /></label>
+        <label>Last Khaad <input type="date" id="tFert" /></label>
+      </div>
+      <div class="row">
+        <label>Last Dawai <input type="date" id="tSpray" /></label>
+        <label>Est. Yield (kg) <input type="number" step="0.5" id="tYield" /></label>
+      </div>
+      <label>Notes <textarea id="tNotes" rows="2"></textarea></label>
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">
+        <button type="button" id="modalCondBtn">Manage Conditions</button>
+        <div style="display:flex;gap:8px;">
+          <button id="closeModalBtn">Cancel</button>
+          <button id="saveTreeBtn" class="primary">Save Podha</button>
         </div>
-        <button id="closeTreeModalX" type="button" class="w-8 h-8 rounded-lg hover:bg-orchard-light text-orchard-muted font-bold" aria-label="Close">×</button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <label class="block text-xs font-semibold text-orchard-muted">
-          Status
-          <select id="tStatus" class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink">
-            <option value="ok">OK (Healthy)</option>
-            <option value="warn">Watch</option>
-            <option value="bad">Issue / Missing</option>
-          </select>
-        </label>
-        <label class="block text-xs font-semibold text-orchard-muted">
-          Fruiting Stage
-          <input type="text" id="tFruit" placeholder="e.g. Flowering" class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink" />
-        </label>
-        <label class="block text-xs font-semibold text-orchard-muted">
-          Last Paani (Water)
-          <input type="date" id="tWater" class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink" />
-        </label>
-        <label class="block text-xs font-semibold text-orchard-muted">
-          Last Khaad (Fert.)
-          <input type="date" id="tFert" class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink" />
-        </label>
-        <label class="block text-xs font-semibold text-orchard-muted">
-          Last Dawai (Spray)
-          <input type="date" id="tSpray" class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink" />
-        </label>
-        <label class="block text-xs font-semibold text-orchard-muted">
-          Est. Yield (kg)
-          <input type="number" step="0.5" min="0" id="tYield" placeholder="0" class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink" />
-        </label>
-      </div>
-
-      <label class="block text-xs font-semibold text-orchard-muted">
-        Notes
-        <textarea id="tNotes" rows="2" placeholder="Observations, disease, pruning..." class="mt-1 w-full rounded-xl border border-orchard-border px-3 py-2 text-sm text-orchard-ink"></textarea>
-      </label>
-
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button id="cancelTreeBtn" type="button" class="px-4 py-2 rounded-xl border border-orchard-border text-sm font-semibold hover:bg-orchard-light transition">Cancel</button>
-        <button id="saveTreeBtn" type="button" class="px-4 py-2 rounded-xl bg-orchard-primary text-white text-sm font-semibold hover:bg-orchard-dark transition">Save Tree</button>
       </div>
     </div>
   </div>
 
-  <!-- Add Year Modal -->
-  <div id="addYearModal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-3">
-    <div class="bg-white rounded-2xl shadow-xl max-w-xs w-full p-5 space-y-3">
-      <h3 class="text-base font-bold">Add New Year</h3>
-      <p class="text-xs text-orchard-muted">Enter a 4-digit year (e.g. 2031, 2032).</p>
-      <input type="number" id="newYearInput" min="2020" max="2100" placeholder="2031" class="w-full rounded-xl border border-orchard-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orchard-primary" />
-      <div class="flex justify-end gap-2 pt-1">
-        <button id="cancelAddYearBtn" type="button" class="px-3.5 py-2 rounded-xl border border-orchard-border text-sm font-semibold hover:bg-orchard-light">Cancel</button>
-        <button id="confirmAddYearBtn" type="button" class="px-3.5 py-2 rounded-xl bg-orchard-primary text-white text-sm font-semibold hover:bg-orchard-dark">Add</button>
+  <!-- CONDITIONS MANAGER MODAL -->
+  <div class="modal-backdrop" id="condModal">
+    <div class="modal">
+      <h3 style="margin:0;">Podho ki Conditions (Add / Edit / Color)</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="newCondName" placeholder="Nayi condition (e.g. Dry, Gummosis)" style="flex:1;min-width:160px;" />
+        <input type="color" id="newCondColor" value="#fff3e0" style="width:48px;padding:2px;" />
+        <label style="display:flex;align-items:center;gap:4px;font-size:13px;"><input type="checkbox" id="newCondFlag" checked /> Flag</label>
+        <button id="addCondBtn" class="primary">+ Add</button>
+      </div>
+      <div id="condList"></div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="closeCondModalBtn" class="primary">Done</button>
       </div>
     </div>
   </div>
 
   <script>
-    // Constants
-    const ROWS = 39;
-    const COLS = 21;
-    const DEFAULT_YEARS = ['2026', '2027', '2028', '2029', '2030'];
-    const BUYERS = ['Bigbasket', 'Earthy Tales', 'Naresh Ji Sabji Mandi', 'Local Buyer'];
-    const STORAGE_KEY = 'mausami_tree_watch_yearwise_v1';
+    const ROWS = 39, COLS = 21;
+    const STORAGE_KEY = "mausami_garden_yearwise_v2";
+    const DEFAULT_BUYERS = ["Bigbasket", "Earthy Tales", "Naresh Ji Sabji Mandi", "Local Buyer"];
+    const DEFAULT_CONDITIONS = [
+      { id: "ok", label: "OK", color: "#e8f5e9", flag: false },
+      { id: "warn", label: "Watch", color: "#fff3e0", flag: true },
+      { id: "bad", label: "Issue", color: "#ffebee", flag: true },
+      { id: "dry", label: "Dry / Paani Kam", color: "#ede7f6", flag: true },
+      { id: "heavy", label: "Heavy Fruit", color: "#e0f7fa", flag: false }
+    ];
 
-    // Application State
-    let store = loadStore();
-    let activeYear = store.activeYear || '2026';
-    let gridFilter = 'all';
+    let db = loadDB();
+    let currentYear = String(db.activeYear || "2026");
     let activeTreeKey = null;
-    let toastTimer = null;
 
-    // Create empty structure for a given year
-    function createEmptyYear() {
-      return { trees: {}, sales: [] };
-    }
-
-    // Load persisted data from localStorage with safe fallback
-    function loadStore() {
+    function emptyYear() { return { trees: {}, sales: [] }; }
+    function loadDB() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed.years === 'object') {
-            DEFAULT_YEARS.forEach(y => {
-              if (!parsed.years[y]) parsed.years[y] = createEmptyYear();
-            });
-            return parsed;
-          }
+          const p = JSON.parse(raw);
+          if (!Array.isArray(p.buyers)) p.buyers = [...DEFAULT_BUYERS];
+          if (!Array.isArray(p.conditions) || !p.conditions.length) p.conditions = [...DEFAULT_CONDITIONS];
+          if (!p.years) p.years = { "2026": emptyYear() };
+          return p;
         }
-      } catch (err) {
-        console.error('Failed to read localStorage:', err);
-      }
-      const initial = { activeYear: '2026', years: {} };
-      DEFAULT_YEARS.forEach(y => {
-        initial.years[y] = createEmptyYear();
+      } catch (_) {}
+      return { activeYear: "2026", buyers: [...DEFAULT_BUYERS], conditions: [...DEFAULT_CONDITIONS], years: { "2026": emptyYear() } };
+    }
+    function saveDB() {
+      db.activeYear = currentYear;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      renderAll();
+    }
+    function yr() {
+      if (!db.years[currentYear]) db.years[currentYear] = emptyYear();
+      return db.years[currentYear];
+    }
+    function getCond(id) {
+      return db.conditions.find(c => c.id === id) || db.conditions[0] || { id: "ok", label: "OK", color: "#e8f5e9", flag: false };
+    }
+
+    function renderLegendAndSelect() {
+      document.getElementById("legendBox").innerHTML = db.conditions.map(c =>
+        `<span><span class="dot" style="background:${c.color}"></span> ${c.label}${c.flag ? " (Flag)" : ""}</span>`
+      ).join("");
+      document.getElementById("tStatus").innerHTML = db.conditions.map(c =>
+        `<option value="${c.id}">${c.label}</option>`
+      ).join("");
+    }
+
+    function renderCondList() {
+      document.getElementById("condList").innerHTML = db.conditions.map((c, i) => `
+        <div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+          <input type="color" value="${c.color}" onchange="updateCond(${i}, 'color', this.value)" style="width:42px;padding:2px;" />
+          <input value="${c.label}" onchange="updateCond(${i}, 'label', this.value)" style="flex:1;min-width:120px;" />
+          <label style="font-size:12px;"><input type="checkbox" ${c.flag ? "checked" : ""} onchange="updateCond(${i}, 'flag', this.checked)" /> Flag</label>
+          <button type="button" class="small danger" onclick="deleteCond(${i})">Del</button>
+        </div>
+      `).join("");
+    }
+    document.getElementById("addCondBtn").onclick = () => {
+      const label = document.getElementById("newCondName").value.trim();
+      if (!label) return;
+      const id = label.toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_" + Date.now().toString().slice(-3);
+      db.conditions.push({
+        id, label,
+        color: document.getElementById("newCondColor").value,
+        flag: document.getElementById("newCondFlag").checked
       });
-      return initial;
-    }
+      document.getElementById("newCondName").value = "";
+      saveDB(); renderCondList();
+    };
+    window.updateCond = (i, field, val) => { db.conditions[i][field] = val; saveDB(); renderCondList(); };
+    window.deleteCond = (i) => {
+      if (db.conditions.length <= 1) return alert("Kam se kam 1 condition honi chahiye.");
+      const removed = db.conditions[i].id;
+      db.conditions.splice(i, 1);
+      const fallback = db.conditions[0].id;
+      Object.values(db.years).forEach(y => Object.values(y.trees).forEach(t => { if (t.status === removed) t.status = fallback; }));
+      saveDB(); renderCondList();
+    };
+    document.getElementById("openCondModalBtn").onclick = () => { renderCondList(); document.getElementById("condModal").classList.add("open"); };
+    document.getElementById("modalCondBtn").onclick = () => { renderCondList(); document.getElementById("condModal").classList.add("open"); };
+    document.getElementById("closeCondModalBtn").onclick = () => document.getElementById("condModal").classList.remove("open");
 
-    // Save state to localStorage
-    function saveStore() {
-      try {
-        store.activeYear = activeYear;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-      } catch (err) {
-        showToast('Storage full or blocked. Please download a JSON Backup.');
-      }
+    function renderYears() {
+      const sel = document.getElementById("yearSelect");
+      const keys = Object.keys(db.years).sort();
+      sel.innerHTML = keys.map(y => `<option value="${y}" ${y === currentYear ? "selected" : ""}>${y}</option>`).join("");
     }
+    document.getElementById("yearSelect").onchange = (e) => { currentYear = e.target.value; saveDB(); };
+    document.getElementById("addYearBtn").onclick = () => {
+      const y = prompt("Naya saal likhein (jaise 2027):");
+      if (!y || !/^\d{4}$/.test(y.trim())) return;
+      const ys = y.trim();
+      if (!db.years[ys]) db.years[ys] = emptyYear();
+      currentYear = ys; saveDB();
+    };
 
-    // Ensure a year exists in store
-    function ensureYear(year) {
-      const y = String(year);
-      if (!store.years[y]) {
-        store.years[y] = createEmptyYear();
-      }
-      return store.years[y];
+    function renderBuyers() {
+      const list = document.getElementById("buyerList");
+      const sel = document.getElementById("buyerSelect");
+      sel.innerHTML = db.buyers.map(b => `<option value="${b}">${b}</option>`).join("");
+      list.innerHTML = db.buyers.map((b, i) => `
+        <span class="chip"><b>${b}</b>
+          <button type="button" class="small" onclick="renameBuyer(${i})">Edit</button>
+          <button type="button" class="small danger" onclick="deleteBuyer(${i})">×</button>
+        </span>
+      `).join("");
     }
+    document.getElementById("addBuyerBtn").onclick = () => {
+      const name = document.getElementById("newBuyerInput").value.trim();
+      if (!name) return;
+      if (!db.buyers.includes(name)) db.buyers.push(name);
+      document.getElementById("newBuyerInput").value = ""; saveDB();
+    };
+    window.renameBuyer = (i) => {
+      const oldName = db.buyers[i];
+      const next = prompt("Buyer ka naya naam likhein:", oldName);
+      if (!next || !next.trim()) return;
+      const nn = next.trim(); db.buyers[i] = nn;
+      Object.values(db.years).forEach(y => y.sales.forEach(s => { if (s.buyer === oldName) s.buyer = nn; }));
+      saveDB();
+    };
+    window.deleteBuyer = (i) => {
+      if (db.buyers.length <= 1) return alert("Kam se kam 1 buyer hona zaroori hai.");
+      if (!confirm(`"${db.buyers[i]}" ko buyer list se hatayein?`)) return;
+      db.buyers.splice(i, 1); saveDB();
+    };
 
-    // Format Indian currency
-    function formatINR(num) {
-      return '₹' + Math.round(Number(num) || 0).toLocaleString('en-IN');
-    }
-
-    // Toast notification (replaces alert)
-    function showToast(msg) {
-      const box = document.getElementById('toastBox');
-      box.textContent = msg;
-      box.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        box.classList.add('hidden');
-      }, 2800);
-    }
-
-    // Compute default date inside the selected year
-    function getDefaultDateForYear(year) {
-      const today = new Date();
-      if (String(today.getFullYear()) === String(year)) {
-        return today.toISOString().slice(0, 10);
-      }
-      return `${year}-01-01`;
-    }
-
-    // Render Year Dropdown
-    function renderYearSelect() {
-      const select = document.getElementById('yearSelect');
-      const years = Object.keys(store.years).sort((a, b) => Number(a) - Number(b));
-      select.innerHTML = years
-        .map(y => `<option value="${y}" ${y === activeYear ? 'selected' : ''}>${y}</option>`)
-        .join('');
-    }
-
-    // Render KPI Cards for selected year
     function renderKPIs() {
-      const data = ensureYear(activeYear);
-      let totalKg = 0;
-      let totalSales = 0;
-      let totalPaid = 0;
-      let totalPending = 0;
-      const buyerTotals = Object.fromEntries(BUYERS.map(b => [b, 0]));
-
-      for (const s of data.sales) {
-        const kg = Number(s.kg) || 0;
-        const amt = Number(s.amount) || 0;
-        totalKg += kg;
-        totalSales += amt;
-        if (s.status === 'Paid') totalPaid += amt;
-        else totalPending += amt;
-        if (buyerTotals[s.buyer] !== undefined) buyerTotals[s.buyer] += amt;
-      }
-
-      // Count tree statuses
-      let warnCount = 0;
-      let badCount = 0;
-      Object.values(data.trees).forEach(t => {
-        if (t.status === 'warn') warnCount++;
-        else if (t.status === 'bad') badCount++;
-      });
-
-      document.getElementById('kpiYearLabel').textContent = activeYear;
-      document.getElementById('gridYearHint').textContent = activeYear;
-      document.getElementById('saleFormYearLabel').textContent = activeYear;
-      document.getElementById('watchYearLabel').textContent = activeYear;
-      document.getElementById('watchBadge').textContent = warnCount + badCount;
-      document.getElementById('treeStatusSummary').textContent =
-        `Watch: ${warnCount} • Issue: ${badCount} • OK: ${ROWS * COLS - warnCount - badCount}`;
-
-      const cards = [
-        { label: 'Total Harvest', value: `${totalKg.toFixed(1)} kg`, color: 'text-orchard-ink' },
-        { label: 'Total Sales', value: formatINR(totalSales), color: 'text-orchard-primary' },
-        { label: 'Total Paid', value: formatINR(totalPaid), color: 'text-emerald-700' },
-        { label: 'Total Pending', value: formatINR(totalPending), color: 'text-amber-700' },
-        ...BUYERS.map(b => ({ label: b, value: formatINR(buyerTotals[b]), color: 'text-orchard-ink' }))
-      ];
-
-      document.getElementById('kpiContainer').innerHTML = cards
-        .map(c => `
-          <div class="bg-white border border-orchard-border rounded-xl p-3 shadow-sm">
-            <div class="text-[11px] font-medium text-orchard-muted truncate" title="${c.label}">${c.label}</div>
-            <div class="text-base sm:text-lg font-bold mt-0.5 ${c.color}">${c.value}</div>
-          </div>
-        `).join('');
+      const y = yr();
+      let kg = 0, total = 0, pending = 0;
+      y.sales.forEach(s => { kg += Number(s.kg || 0); total += Number(s.amount || 0); if (s.status === "Pending") pending += Number(s.amount || 0); });
+      const flagged = Object.values(y.trees).filter(t => getCond(t.status).flag).length;
+      document.getElementById("kpiRow").innerHTML = `
+        <div class="card"><div class="kpi-label">${currentYear} Harvest</div><div class="kpi-val">${kg.toFixed(1)} kg</div></div>
+        <div class="card"><div class="kpi-label">Total Sales</div><div class="kpi-val">₹${total.toLocaleString("en-IN")}</div></div>
+        <div class="card"><div class="kpi-label">Pending Payment</div><div class="kpi-val" style="color:#ef6c00">₹${pending.toLocaleString("en-IN")}</div></div>
+        <div class="card"><div class="kpi-label">Flagged Podhe</div><div class="kpi-val" style="color:#c62828">${flagged}</div></div>
+      `;
     }
 
-    // Render 21x39 Orchard Grid
     function renderGrid() {
-      const grid = document.getElementById('orchardGrid');
-      const trees = ensureYear(activeYear).trees;
-      const frag = document.createDocumentFragment();
-
+      const grid = document.getElementById("treeGrid");
+      const trees = yr().trees;
+      grid.innerHTML = "";
       for (let r = 1; r <= ROWS; r++) {
         for (let c = 1; c <= COLS; c++) {
           const key = `R${r}C${c}`;
-          const t = trees[key] || { status: 'ok' };
-          const status = t.status || 'ok';
-
-          let cls = 'bg-emerald-100 border-emerald-300 text-emerald-950';
-          if (status === 'warn') cls = 'bg-amber-100 border-amber-500 text-amber-950 font-semibold';
-          else if (status === 'bad') cls = 'bg-red-100 border-red-500 text-red-950 font-semibold';
-
-          const dimmed = gridFilter !== 'all' && status !== gridFilter ? 'dimmed' : '';
-
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = `tree-cell rounded-md border text-[9px] leading-none flex flex-col items-center justify-center ${cls} ${dimmed}`;
-          btn.textContent = `${r}-${c}`;
-          btn.title = `Tree R${r}-C${c} (${status.toUpperCase()})`;
-          btn.addEventListener('click', () => openTreeModal(key));
-          frag.appendChild(btn);
+          const t = trees[key] || { status: db.conditions[0]?.id || "ok" };
+          const cond = getCond(t.status);
+          const div = document.createElement("div");
+          div.className = "cell";
+          div.style.background = cond.color;
+          div.textContent = `${r}-${c}`;
+          div.title = `${key} — ${cond.label}`;
+          div.onclick = () => openTreeModal(key);
+          grid.appendChild(div);
         }
       }
-      grid.innerHTML = '';
-      grid.appendChild(frag);
     }
 
-    // Render Sales Ledger Table
-    function renderSales() {
-      const sales = ensureYear(activeYear).sales;
-      const buyerFilter = document.getElementById('filterBuyer').value;
-      const statusFilter = document.getElementById('filterPayStatus').value;
-
-      const filtered = sales.filter(s => {
-        const matchBuyer = buyerFilter === 'ALL' || s.buyer === buyerFilter;
-        const matchStatus = statusFilter === 'ALL' || s.status === statusFilter;
-        return matchBuyer && matchStatus;
-      });
-
-      document.getElementById('salesCount').textContent = filtered.length;
-      const tbody = document.getElementById('salesTableBody');
-
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-orchard-muted text-sm">No sales entries found for ${activeYear}.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(s => {
-        const statusBadge = s.status === 'Paid'
-          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-          : 'bg-amber-100 text-amber-800 border-amber-300';
-        const rateText = s.rate ? `₹${Number(s.rate).toFixed(1)}` : (s.kg > 0 ? `₹${(s.amount / s.kg).toFixed(1)}` : '—');
-        return `
-          <tr class="hover:bg-orchard-light/50 transition">
-            <td class="py-2.5 px-2 whitespace-nowrap">${s.date}</td>
-            <td class="py-2.5 px-2 font-medium">${s.buyer}</td>
-            <td class="py-2.5 px-2 text-right">${Number(s.kg).toFixed(1)}</td>
-            <td class="py-2.5 px-2 text-right text-orchard-muted">${rateText}</td>
-            <td class="py-2.5 px-2 text-right font-semibold">${formatINR(s.amount)}</td>
-            <td class="py-2.5 px-2">
-              <button type="button" onclick="toggleSaleStatus('${s.id}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border ${statusBadge}" title="Tap to toggle Paid/Pending">
-                ${s.status}
-              </button>
-            </td>
-            <td class="py-2.5 px-2 text-xs text-orchard-muted max-w-[160px] truncate" title="${(s.notes || '').replace(/"/g, '&quot;')}">${s.notes || '—'}</td>
-            <td class="py-2.5 px-2 text-right">
-              <button type="button" onclick="deleteSale('${s.id}')" class="text-xs text-red-600 hover:underline font-semibold">Delete</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    // Render Watchlist Tab
-    function renderWatchlist() {
-      const trees = ensureYear(activeYear).trees;
-      const flagged = Object.entries(trees)
-        .filter(([, v]) => v.status === 'warn' || v.status === 'bad')
-        .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
-
-      const container = document.getElementById('watchListContainer');
-      if (!flagged.length) {
-        container.innerHTML = `<p class="py-6 text-center text-sm text-orchard-muted">All trees look healthy in ${activeYear}! No Watch or Issue trees recorded.</p>`;
-        return;
-      }
-
-      container.innerHTML = flagged.map(([key, v]) => {
-        const badge = v.status === 'bad'
-          ? 'bg-red-100 text-red-800 border-red-300'
-          : 'bg-amber-100 text-amber-800 border-amber-300';
-        const label = v.status === 'bad' ? 'ISSUE' : 'WATCH';
-        return `
-          <button type="button" onclick="openTreeModal('${key}')" class="w-full text-left py-3 px-2 hover:bg-orchard-light/60 transition flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="font-bold text-sm">${key.replace('R', 'Row ').replace('C', ', Col ')}</span>
-              <span class="ml-2 px-2 py-0.5 text-[11px] font-bold rounded-full border ${badge}">${label}</span>
-              <div class="text-xs text-orchard-muted mt-1">
-                ${v.fruit ? `Stage: ${v.fruit} • ` : ''}
-                ${v.yieldKg ? `Est: ${v.yieldKg} kg • ` : ''}
-                ${v.notes || 'No notes'}
-              </div>
-            </div>
-            <span class="text-xs font-semibold text-orchard-primary">Edit →</span>
-          </button>
-        `;
-      }).join('');
-    }
-
-    // Render Year-Wise Summary Comparison Table
-    function renderYearSummary() {
-      const years = Object.keys(store.years).sort((a, b) => Number(a) - Number(b));
-      const tbody = document.getElementById('yearSummaryBody');
-
-      tbody.innerHTML = years.map(y => {
-        const data = store.years[y] || createEmptyYear();
-        let kg = 0, total = 0, paid = 0, pending = 0;
-        const bTotals = Object.fromEntries(BUYERS.map(b => [b, 0]));
-
-        for (const s of data.sales) {
-          const amt = Number(s.amount) || 0;
-          kg += Number(s.kg) || 0;
-          total += amt;
-          if (s.status === 'Paid') paid += amt;
-          else pending += amt;
-          if (bTotals[s.buyer] !== undefined) bTotals[s.buyer] += amt;
-        }
-
-        const isCurrent = y === activeYear;
-        return `
-          <tr class="${isCurrent ? 'bg-orchard-light/70 font-semibold' : 'hover:bg-orchard-light/40'} transition">
-            <td class="py-2.5 px-2">
-              <button type="button" onclick="switchYear('${y}')" class="text-orchard-primary hover:underline font-bold">${y}</button>
-              ${isCurrent ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-orchard-primary text-white">Active</span>' : ''}
-            </td>
-            <td class="py-2.5 px-2 text-right">${kg.toFixed(1)}</td>
-            <td class="py-2.5 px-2 text-right">${formatINR(total)}</td>
-            <td class="py-2.5 px-2 text-right text-emerald-700">${formatINR(paid)}</td>
-            <td class="py-2.5 px-2 text-right text-amber-700">${formatINR(pending)}</td>
-            ${BUYERS.map(b => `<td class="py-2.5 px-2 text-right text-orchard-muted">${formatINR(bTotals[b])}</td>`).join('')}
-          </tr>
-        `;
-      }).join('');
-    }
-
-    // Master Render
-    function renderAll() {
-      renderYearSelect();
-      renderKPIs();
-      renderGrid();
-      renderSales();
-      renderWatchlist();
-      renderYearSummary();
-      document.getElementById('saleDate').value = getDefaultDateForYear(activeYear);
-    }
-
-    // Switch Active Year
-    window.switchYear = function (year) {
-      activeYear = String(year);
-      ensureYear(activeYear);
-      saveStore();
-      renderAll();
-      showToast(`Switched to year ${activeYear}`);
-    };
-
-    // Tree Modal Open / Save
-    window.openTreeModal = function (key) {
+    function openTreeModal(key) {
       activeTreeKey = key;
-      const t = ensureYear(activeYear).trees[key] || {};
-      document.getElementById('treeModalTitle').textContent = `Tree ${key.replace('R', 'Row ').replace('C', ', Col ')}`;
-      document.getElementById('treeModalYear').textContent = activeYear;
-      document.getElementById('tStatus').value = t.status || 'ok';
-      document.getElementById('tFruit').value = t.fruit || '';
-      document.getElementById('tWater').value = t.water || '';
-      document.getElementById('tFert').value = t.fert || '';
-      document.getElementById('tSpray').value = t.spray || '';
-      document.getElementById('tYield').value = t.yieldKg || '';
-      document.getElementById('tNotes').value = t.notes || '';
-      document.getElementById('treeModal').classList.remove('hidden');
-    };
-
-    function closeTreeModal() {
-      document.getElementById('treeModal').classList.add('hidden');
+      const t = yr().trees[key] || {};
+      renderLegendAndSelect();
+      document.getElementById("modalTitle").textContent = `Podha ${key} (${currentYear})`;
+      document.getElementById("tStatus").value = t.status || (db.conditions[0]?.id || "ok");
+      document.getElementById("tFruit").value = t.fruit || "";
+      document.getElementById("tWater").value = t.water || "";
+      document.getElementById("tFert").value = t.fert || "";
+      document.getElementById("tSpray").value = t.spray || "";
+      document.getElementById("tYield").value = t.yieldKg || "";
+      document.getElementById("tNotes").value = t.notes || "";
+      document.getElementById("treeModal").classList.add("open");
     }
-
-    document.getElementById('closeTreeModalX').onclick = closeTreeModal;
-    document.getElementById('cancelTreeBtn').onclick = closeTreeModal;
-    document.getElementById('treeModal').addEventListener('click', (e) => {
-      if (e.target.id === 'treeModal') closeTreeModal();
-    });
-
-    document.getElementById('saveTreeBtn').onclick = () => {
+    document.getElementById("closeModalBtn").onclick = () => document.getElementById("treeModal").classList.remove("open");
+    document.getElementById("saveTreeBtn").onclick = () => {
       if (!activeTreeKey) return;
-      const trees = ensureYear(activeYear).trees;
-      trees[activeTreeKey] = {
-        status: document.getElementById('tStatus').value,
-        fruit: document.getElementById('tFruit').value.trim(),
-        water: document.getElementById('tWater').value,
-        fert: document.getElementById('tFert').value,
-        spray: document.getElementById('tSpray').value,
-        yieldKg: document.getElementById('tYield').value,
-        notes: document.getElementById('tNotes').value.trim()
+      yr().trees[activeTreeKey] = {
+        status: document.getElementById("tStatus").value,
+        fruit: document.getElementById("tFruit").value.trim(),
+        water: document.getElementById("tWater").value,
+        fert: document.getElementById("tFert").value,
+        spray: document.getElementById("tSpray").value,
+        yieldKg: document.getElementById("tYield").value,
+        notes: document.getElementById("tNotes").value.trim()
       };
-      saveStore();
-      closeTreeModal();
-      renderKPIs();
-      renderGrid();
-      renderWatchlist();
-      showToast(`Saved ${activeTreeKey} for ${activeYear}`);
+      document.getElementById("treeModal").classList.remove("open"); saveDB();
     };
-
-    // Toggle Sale Payment Status
-    window.toggleSaleStatus = function (id) {
-      const sales = ensureYear(activeYear).sales;
-      const item = sales.find(s => s.id === id);
-      if (!item) return;
-      item.status = item.status === 'Paid' ? 'Pending' : 'Paid';
-      saveStore();
-      renderKPIs();
-      renderSales();
-      renderYearSummary();
-      showToast(`Marked as ${item.status}`);
-    };
-
-    // Delete Sale Entry
-    window.deleteSale = function (id) {
-      const data = ensureYear(activeYear);
-      data.sales = data.sales.filter(s => s.id !== id);
-      saveStore();
-      renderKPIs();
-      renderSales();
-      renderYearSummary();
-      showToast('Sale entry deleted');
-    };
-
-    // Auto-calculate Amount when Weight or Rate changes
-    function autoCalcAmount() {
-      const kg = Number(document.getElementById('saleKg').value);
-      const rate = Number(document.getElementById('saleRate').value);
-      if (kg > 0 && rate > 0) {
-        document.getElementById('saleAmount').value = Math.round(kg * rate);
-      }
-    }
-    document.getElementById('saleKg').addEventListener('input', autoCalcAmount);
-    document.getElementById('saleRate').addEventListener('input', autoCalcAmount);
-
-    // Save Sale Form
-    document.getElementById('saleForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const entry = {
-        id: 'S' + Date.now() + Math.random().toString(36).slice(2, 6),
-        date: document.getElementById('saleDate').value || getDefaultDateForYear(activeYear),
-        buyer: document.getElementById('saleBuyer').value,
-        kg: Number(document.getElementById('saleKg').value) || 0,
-        rate: Number(document.getElementById('saleRate').value) || 0,
-        amount: Number(document.getElementById('saleAmount').value) || 0,
-        status: document.getElementById('saleStatus').value,
-        notes: document.getElementById('saleNotes').value.trim()
-      };
-      ensureYear(activeYear).sales.unshift(entry);
-      saveStore();
-      e.target.reset();
-      document.getElementById('saleDate').value = getDefaultDateForYear(activeYear);
-      renderKPIs();
-      renderSales();
-      renderYearSummary();
-      showToast(`Sale saved to ${activeYear}`);
-    });
-
-    // Copy Tree Statuses from Previous Year
-    document.getElementById('copyPrevYearBtn').addEventListener('click', () => {
-      const prevYear = String(Number(activeYear) - 1);
-      if (!store.years[prevYear] || Object.keys(store.years[prevYear].trees).length === 0) {
-        showToast(`No tree data found in ${prevYear} to copy.`);
-        return;
-      }
-      const prevTrees = store.years[prevYear].trees;
-      const curTrees = ensureYear(activeYear).trees;
-      let copied = 0;
-      for (const [k, v] of Object.entries(prevTrees)) {
-        curTrees[k] = {
-          status: v.status || 'ok',
-          fruit: v.fruit || '',
-          water: v.water || '',
-          fert: v.fert || '',
-          spray: v.spray || '',
-          yieldKg: v.yieldKg || '',
-          notes: v.notes || ''
-        };
-        copied++;
-      }
-      saveStore();
-      renderKPIs();
-      renderGrid();
-      renderWatchlist();
-      showToast(`Copied ${copied} tree records from ${prevYear} to ${activeYear}`);
-    });
-
-    // Jump to Tree Button
-    document.getElementById('jumpBtn').addEventListener('click', () => {
-      const r = Math.min(ROWS, Math.max(1, Number(document.getElementById('jumpRow').value) || 1));
-      const c = Math.min(COLS, Math.max(1, Number(document.getElementById('jumpCol').value) || 1));
+    document.getElementById("jumpBtn").onclick = () => {
+      const r = Math.min(ROWS, Math.max(1, Number(document.getElementById("jumpRow").value || 1)));
+      const c = Math.min(COLS, Math.max(1, Number(document.getElementById("jumpCol").value || 1)));
       openTreeModal(`R${r}C${c}`);
-    });
+    };
 
-    // Grid Filter Buttons
-    document.querySelectorAll('.grid-filter-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        gridFilter = btn.dataset.gridFilter;
-        document.querySelectorAll('.grid-filter-btn').forEach(b => {
-          b.classList.remove('bg-orchard-primary', 'text-white');
-          b.classList.add('bg-white');
-        });
-        btn.classList.remove('bg-white');
-        btn.classList.add('bg-orchard-primary', 'text-white');
-        renderGrid();
-      });
-    });
+    document.getElementById("saleDate").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("saleForm").onsubmit = (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editSaleId").value;
+      const entry = {
+        id: id || String(Date.now()),
+        date: document.getElementById("saleDate").value,
+        buyer: document.getElementById("buyerSelect").value,
+        kg: Number(document.getElementById("kgInput").value),
+        amount: Number(document.getElementById("amtInput").value),
+        status: document.getElementById("payStatus").value,
+        note: document.getElementById("saleNote").value.trim()
+      };
+      const sales = yr().sales;
+      if (id) { const idx = sales.findIndex(x => x.id === id); if (idx >= 0) sales[idx] = entry; }
+      else sales.unshift(entry);
+      resetSaleForm(); saveDB();
+    };
+    function resetSaleForm() {
+      document.getElementById("editSaleId").value = "";
+      document.getElementById("saleFormTitle").textContent = "Add Sale Entry";
+      document.getElementById("saveSaleBtn").textContent = "Save Sale";
+      document.getElementById("cancelEditSaleBtn").style.display = "none";
+      document.getElementById("kgInput").value = ""; document.getElementById("amtInput").value = ""; document.getElementById("saleNote").value = "";
+      document.getElementById("saleDate").value = new Date().toISOString().slice(0, 10);
+    }
+    document.getElementById("cancelEditSaleBtn").onclick = resetSaleForm;
+    window.editSale = (id) => {
+      const s = yr().sales.find(x => x.id === id); if (!s) return;
+      document.getElementById("editSaleId").value = s.id; document.getElementById("saleDate").value = s.date;
+      if (!db.buyers.includes(s.buyer)) { db.buyers.push(s.buyer); renderBuyers(); }
+      document.getElementById("buyerSelect").value = s.buyer; document.getElementById("kgInput").value = s.kg;
+      document.getElementById("amtInput").value = s.amount; document.getElementById("payStatus").value = s.status;
+      document.getElementById("saleNote").value = s.note || "";
+      document.getElementById("saleFormTitle").textContent = "Edit Sale Entry";
+      document.getElementById("saveSaleBtn").textContent = "Update Sale";
+      document.getElementById("cancelEditSaleBtn").style.display = "inline-block";
+    };
+    window.toggleSaleStatus = (id) => { const s = yr().sales.find(x => x.id === id); if (s) { s.status = s.status === "Paid" ? "Pending" : "Paid"; saveDB(); } };
+    window.deleteSale = (id) => { if (!confirm("Yeh sale entry delete karein?")) return; yr().sales = yr().sales.filter(x => x.id !== id); saveDB(); };
 
-    // Tabs Navigation
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach(b => {
-          b.className = 'tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold bg-white text-orchard-ink border border-orchard-border hover:bg-orchard-light transition';
-        });
-        btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold bg-orchard-primary text-white shadow-sm transition';
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-        document.getElementById(target).classList.remove('hidden');
-      });
-    });
-
-    // Sales Filter Listeners
-    document.getElementById('filterBuyer').addEventListener('change', renderSales);
-    document.getElementById('filterPayStatus').addEventListener('change', renderSales);
-
-    // Year Select Change
-    document.getElementById('yearSelect').addEventListener('change', (e) => {
-      switchYear(e.target.value);
-    });
-
-    // Add Year Modal Controls
-    document.getElementById('addYearBtn').addEventListener('click', () => {
-      const years = Object.keys(store.years).map(Number);
-      const next = Math.max(...years, 2030) + 1;
-      document.getElementById('newYearInput').value = next;
-      document.getElementById('addYearModal').classList.remove('hidden');
-    });
-    document.getElementById('cancelAddYearBtn').addEventListener('click', () => {
-      document.getElementById('addYearModal').classList.add('hidden');
-    });
-    document.getElementById('confirmAddYearBtn').addEventListener('click', () => {
-      const y = String(document.getElementById('newYearInput').value).trim();
-      if (!/^\d{4}$/.test(y)) {
-        showToast('Please enter a valid 4-digit year.');
-        return;
-      }
-      ensureYear(y);
-      activeYear = y;
-      saveStore();
-      document.getElementById('addYearModal').classList.add('hidden');
-      renderAll();
-      showToast(`Year ${y} added and selected`);
-    });
-
-    // Full JSON Backup (All Years)
-    document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `mausami-orchard-backup-all-years-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      showToast('JSON backup downloaded');
-    });
-
-    // Restore JSON Backup
-    document.getElementById('importJsonInput').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      try {
-        const parsed = JSON.parse(await file.text());
-        if (parsed && typeof parsed.years === 'object') {
-          store = parsed;
-          activeYear = store.activeYear || Object.keys(store.years)[0] || '2026';
-          saveStore();
-          renderAll();
-          showToast('Backup restored successfully');
-        } else {
-          showToast('Invalid backup file format.');
-        }
-      } catch (err) {
-        showToast('Could not read JSON file.');
-      }
-      e.target.value = '';
-    });
-
-    // Helper to download CSV
-    function downloadCsv(filename, rows) {
-      const csv = rows
-        .map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(','))
-        .join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      a.click();
+    function renderSales() {
+      const sales = yr().sales;
+      document.getElementById("salesBody").innerHTML = sales.map(s => `
+        <tr>
+          <td>${s.date}</td>
+          <td>${s.buyer}${s.note ? `<br><small style="color:var(--muted)">${s.note}</small>` : ""}</td>
+          <td>${s.kg}</td><td>₹${Number(s.amount).toLocaleString("en-IN")}</td>
+          <td><button class="small" onclick="toggleSaleStatus('${s.id}')">${s.status}</button></td>
+          <td style="white-space:nowrap;"><button class="small" onclick="editSale('${s.id}')">Edit</button> <button class="small danger" onclick="deleteSale('${s.id}')">Del</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="6">Is saal (${currentYear}) ki koi sale nahi hai.</td></tr>`;
     }
 
-    // Export Selected Year CSV
-    document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const sales = ensureYear(activeYear).sales;
-      const rows = [
-        ['Year', 'Date', 'Buyer', 'Weight (kg)', 'Rate', 'Amount (INR)', 'Status', 'Notes'],
-        ...sales.map(s => [activeYear, s.date, s.buyer, s.kg, s.rate || '', s.amount, s.status, s.notes || ''])
-      ];
-      downloadCsv(`mausami-sales-${activeYear}.csv`, rows);
-      showToast(`Exported ${activeYear} sales CSV`);
+    function renderWatchlist() {
+      const flagged = Object.entries(yr().trees).filter(([, v]) => getCond(v.status).flag);
+      const box = document.getElementById("watchListBox");
+      if (!flagged.length) { box.textContent = "No flagged trees."; return; }
+      box.innerHTML = flagged.map(([k, v]) => {
+        const cond = getCond(v.status);
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+          <div><span class="dot" style="background:${cond.color}"></span> <b>${k}</b> [${cond.label}] — ${v.fruit || "No stage"} | ${v.notes || ""}</div>
+          <button class="small" onclick="openTreeModal('${k}')">Edit</button>
+        </div>`;
+      }).join("");
+    }
+
+    function renderYearSummary() {
+      document.getElementById("yearSummaryBody").innerHTML = Object.keys(db.years).sort().map(yKey => {
+        const y = db.years[yKey]; let kg = 0, total = 0, paid = 0, pending = 0;
+        y.sales.forEach(s => { kg += Number(s.kg || 0); total += Number(s.amount || 0); if (s.status === "Paid") paid += Number(s.amount || 0); else pending += Number(s.amount || 0); });
+        const flagged = Object.values(y.trees).filter(t => getCond(t.status).flag).length;
+        return `<tr><td><b>${yKey}</b></td><td>${kg.toFixed(1)}</td><td>₹${total.toLocaleString("en-IN")}</td><td>₹${paid.toLocaleString("en-IN")}</td><td>₹${pending.toLocaleString("en-IN")}</td><td>${flagged}</td></tr>`;
+      }).join("");
+    }
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active"); document.getElementById(btn.dataset.tab).classList.add("active");
+      };
     });
 
-    // Export All Years CSV
-    document.getElementById('exportAllCsvBtn').addEventListener('click', () => {
-      const years = Object.keys(store.years).sort((a, b) => Number(a) - Number(b));
-      const rows = [['Year', 'Date', 'Buyer', 'Weight (kg)', 'Rate', 'Amount (INR)', 'Status', 'Notes']];
-      years.forEach(y => {
-        (store.years[y].sales || []).forEach(s => {
-          rows.push([y, s.date, s.buyer, s.kg, s.rate || '', s.amount, s.status, s.notes || '']);
-        });
-      });
-      downloadCsv(`mausami-sales-all-years.csv`, rows);
-      showToast('Exported all years CSV');
-    });
+    document.getElementById("exportJsonBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = `mausami-garden-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
+    };
+    document.getElementById("exportCsvBtn").onclick = () => {
+      const rows = [["Year","Date","Buyer","Kg","Amount","Status","Note"]];
+      Object.entries(db.years).forEach(([yk, y]) => y.sales.forEach(s => rows.push([yk, s.date, s.buyer, s.kg, s.amount, s.status, s.note || ""])));
+      const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `mausami-sales-all-years.csv`; a.click();
+    };
+    document.getElementById("importJsonInput").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const data = JSON.parse(await f.text());
+      if (data && data.years) { db = data; currentYear = String(db.activeYear || "2026"); saveDB(); }
+    };
 
-    // Initialize Application
+    function renderAll() { renderLegendAndSelect(); renderYears(); renderBuyers(); renderKPIs(); renderGrid(); renderSales(); renderWatchlist(); renderYearSummary(); }
     renderAll();
   </script>
-
-  <!-- Safe Service Worker Registration for PWA / GitHub Pages -->
   <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
   </script>
 </body>
 </html>
-```
